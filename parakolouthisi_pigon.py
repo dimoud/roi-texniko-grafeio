@@ -394,8 +394,24 @@ def pigi_D(kat, eur, lista):
                             "sxetiko": True, "titlos": f"{k} {t.replace('ΔΔ:', '')}",
                             "link": "https://mitos.gov.gr" + urllib.parse.quote(urllib.parse.unquote(href), safe="/:_(),.-"),
                             "imerominia": sel["imerominia"], "proigoumeni_enimerosi": pal[1]})
+    # 30/11/2026: το Μητρώο άλλαξε ταυτόχρονα το κείμενο σχεδόν όλων των σελίδων (τεχνική αλλαγή ιστότοπου,
+    # χωρίς νέα «Τελευταία ενημέρωση»). Όταν αλλάζει αποτύπωμα σε πάνω από τις μισές σελίδες, όσες κράτησαν
+    # την ίδια ή παλαιότερη (από τον προηγούμενο έλεγχο) ημερομηνία ενημέρωσης θεωρούνται θόρυβος.
+    allages = [e for e in eur if e.get("eidos") == "αλλαγή ουσίας διαδικασίας"]
+    mazika = len(allages) > max(10, len(nea) // 2)
+    def iso(d):
+        return "-".join(reversed(d.split("/"))) if d else ""
+    proigoumenos = kat.get("teleftaios_elegxos", "")[:10]
+    if mazika:
+        for e in allages:
+            im, pr = e.get("imerominia", ""), e.get("proigoumeni_enimerosi", "")
+            # ίδια ημερομηνία ή ημερομηνία πριν από τον προηγούμενο έλεγχο (το Μητρώο επαναχρονολόγησε σελίδες)
+            if im and (im == pr or (proigoumenos and iso(im) < proigoumenos)):
+                e["sxetiko"] = False
+                e["eidos"] = "μαζική τεχνική αλλαγή σελίδων Μητρώου (θόρυβος)"
     kat["D_diadikasies"] = nea
     return {"lista": len(kodikoi), "diavastikan": len(nea) - len([s for s in sfalmata if s.split(':')[0] in proig]),
+            "mazikh_texniki_allagi": sum(1 for e in allages if not e.get("sxetiko")) if mazika else 0,
             "nea_imerominia_enimerosis": sum(1 for k, v in nea.items() if proig.get(k) and v[1] != proig[k][1]),
             "sfalmata": sfalmata[:15], "plithos_sfalmaton": len(sfalmata), "grammi_vasis": proti}
 
